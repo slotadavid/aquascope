@@ -534,14 +534,11 @@ def pettitt_test(data: np.ndarray | pd.Series) -> ChangePoint | None:
         logger.warning("Pettitt test requires at least 4 observations, got %d", n)
         return None
 
-    # Compute U_t efficiently using ranks
+    # U_t from ranks in O(n log n) instead of the O(n^3) triple loop: moving x_{t-1} to the left
+    # half adds sum_j sign(x_{t-1} - x_j) = 2 * rank(x_{t-1}) - n - 1 (average ranks keep ties at 0),
+    # so U_t is a running sum of those terms. A NaN still makes every U_t NaN, as before.
     u_values = np.zeros(n)
-    for t in range(1, n):
-        count = 0.0
-        for i in range(t):
-            for j in range(t, n):
-                count += np.sign(arr[i] - arr[j])
-        u_values[t] = count
+    u_values[1:] = np.cumsum(2.0 * stats.rankdata(arr)[:-1] - n - 1)
 
     abs_u = np.abs(u_values)
     t_star = int(np.argmax(abs_u))

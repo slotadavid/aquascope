@@ -161,6 +161,17 @@ class TestPettitt:
         result = pettitt_test(data)
         assert result is None
 
+    def test_pettitt_statistic_matches_the_definition_with_ties(self):
+        """The rank shortcut gives the same K and t* as U_t = sum_{i<t} sum_{j>=t} sign(x_i - x_j)."""
+        x = np.array([3, 1, 3, 2, 2, 5, 6, 5, 7, 6, 8, 7], dtype=float)
+        n = len(x)
+        u = [sum(np.sign(x[i] - x[j]) for i in range(t) for j in range(t, n)) for t in range(n)]
+        t_star = int(np.argmax(np.abs(u)))
+        result = pettitt_test(x)
+        assert result is not None
+        assert result.index == t_star
+        assert result.statistic == abs(u[t_star])
+
 
 class TestRegimeShiftDetector:
     def test_regime_shift_detector(self):
